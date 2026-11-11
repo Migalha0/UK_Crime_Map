@@ -1,16 +1,18 @@
 import Segmented from '../ui/Segmented';
+import { useI18n } from '../../i18n/useI18n';
 
 /** The two ways the precomputed panels measure each crime type in an area */
 export type Measure = 'mix' | 'rate';
-
-const MEASURE_OPTIONS: { value: Measure; label: string }[] = [
-    { value: 'mix', label: 'Share of local crime' },
-    { value: 'rate', label: 'Per 1,000 residents' },
-];
 
 /**
  * Switch between the mix and rate measures.
  */
 export default function MeasureToggle({ measure, onChange }: { measure: Measure; onChange: (measure: Measure) => void }) {
-    return <Segmented label="Measure" options={MEASURE_OPTIONS} value={measure} onChange={onChange} />;
+    const { t } = useI18n();
+    const options: { value: Measure; label: string }[] = [
+        { value: 'mix', label: t.measure.mix },
+        { value: 'rate', label: t.measure.rate },
+    ];
+
+    return <Segmented label={t.measure.label} options={options} value={measure} onChange={onChange} />;
 }

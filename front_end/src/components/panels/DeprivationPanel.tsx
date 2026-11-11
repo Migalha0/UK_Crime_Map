@@ -4,19 +4,13 @@ import CollapsiblePanel from './CollapsiblePanel';
 import MeasureToggle, { type Measure } from './MeasureToggle';
 import { CardNote, CardSection } from '../Card/Card';
 import { DivergingAxis, DivergingBar, domain_for } from '../charts/DivergingTrack';
-import { format_month } from '../../data/months';
+import { crime_type_name } from '../../i18n/strings';
+import { useI18n } from '../../i18n/useI18n';
 import { cx } from '../../lib/cx';
-import { format_rho } from '../../lib/format';
 import type { CorrelationResult, CrimeDeprivationCorrelation, DeprivationDecile } from '../../types';
 
 // label | diverging bar | value
 const row_grid = 'grid grid-cols-[1fr_110px_40px] items-center gap-2';
-
-const explanations: Record<Measure, string> = {
-    mix: `Whether this type makes up more of the recorded crime in more deprived neighbourhoods,
-        whatever their total.`,
-    rate: `Whether more deprived neighbourhoods record more of this type per 1,000 residents.`,
-};
 
 interface DeprivationPanelProps {
     month: string;
@@ -31,6 +25,7 @@ interface DeprivationPanelProps {
  * tenth of neighbourhoods for the selected month, then each crime type's Spearman ρ over every month.
  */
 export default function DeprivationPanel({ month, result, byCrimeType, open, onToggle }: DeprivationPanelProps) {
+    const { t, f } = useI18n();
     const [measure, set_measure] = useState<Measure>('rate');
 
     const rows = byCrimeType.crime_lookup
@@ -40,34 +35,31 @@ export default function DeprivationPanel({ month, result, byCrimeType, open, onT
 
     return (
         <CollapsiblePanel
-            title="Crime and household deprivation"
-            subtitle={`${month} · Spearman ρ ${format_rho(result.rho)} across neighbourhoods`}
+            title={t.deprivation.title}
+            subtitle={t.deprivation.subtitle(month, f.rho(result.rho))}
             open={open}
             onToggle={onToggle}
         >
             <DecileChart deciles={result.deciles} />
 
-            <CardNote>
-                Neighbourhoods split into ten equal groups by their deprivation score: the average number of ways
-                (employment, education, health, housing) a household there is deprived, from the 2021 census.
-            </CardNote>
+            <CardNote>{t.deprivation.deciles_note}</CardNote>
 
             <CardSection
-                title={`By crime type · ${format_month(byCrimeType.first_month, 'short_year')} – ${format_month(byCrimeType.last_month, 'short_year')}`}
+                title={t.deprivation.by_type(f.month(byCrimeType.first_month, 'short_year'), f.month(byCrimeType.last_month, 'short_year'))}
             >
                 <MeasureToggle measure={measure} onChange={set_measure} />
-                <CardNote className="mb-2.5">{explanations[measure]}</CardNote>
+                <CardNote className="mb-2.5">{t.deprivation[measure]}</CardNote>
 
                 <ol className="m-0 list-none p-0">
                     {rows.map(({ crime_type, rho }) => (
                         <li
                             key={crime_type}
                             className={cx(row_grid, 'cursor-default py-[3px] hover:bg-track')}
-                            title={`${crime_type}: ρ = ${format_rho(rho)} with the deprivation score`}
+                            title={t.deprivation.row_title(crime_type_name(t, crime_type), f.rho(rho))}
                         >
-                            <span className="truncate">{crime_type}</span>
+                            <span className="truncate">{crime_type_name(t, crime_type)}</span>
                             <DivergingBar value={rho} domain={domain} />
-                            <span className="text-right font-mono text-xs text-ink-2 tabular-nums">{format_rho(rho)}</span>
+                            <span className="text-right font-mono text-xs text-ink-2 tabular-nums">{f.rho(rho)}</span>
                         </li>
                     ))}
                 </ol>
@@ -76,22 +68,19 @@ export default function DeprivationPanel({ month, result, byCrimeType, open, onT
                 </div>
             </CardSection>
 
-            <CardNote>
-                Like the other panels this describes neighbourhoods, not individuals: it doesn't say deprived people
-                commit more crime. Deprived areas also differ in policing, reporting, density and footfall.
-            </CardNote>
+            <CardNote>{t.deprivation.note}</CardNote>
         </CollapsiblePanel>
     );
 }
-
-const format_rate = (rate: number) => rate.toFixed(rate < 100 ? 1 : 0);
 
 /**
  * Column chart: crimes per 1,000 residents in each deprivation decile.
  * The readout above it names the hovered column, and shows the most deprived one otherwise.
  */
 function DecileChart({ deciles }: { deciles: DeprivationDecile[] }) {
+    const { t, f } = useI18n();
     const [hovered, set_hovered] = useState<number | null>(null);
+    const format_rate = (rate: number) => f.decimal(rate, rate < 100 ? 1 : 0);
 
     const highest = Math.max(...deciles.map(({ rate }) => rate));
     const shown = deciles[hovered ?? deciles.length - 1];
@@ -101,18 +90,18 @@ function DecileChart({ deciles }: { deciles: DeprivationDecile[] }) {
         <figure className="m-0">
             <figcaption className="mb-2 flex items-baseline justify-between gap-2">
                 <span className="text-xs text-ink-2">
-                    {hovered === null ? 'Most deprived tenth' : `Tenth ${shown.decile} of 10`}
-                    <span className="text-ink-3"> · score {shown.min_score.toFixed(2)}–{shown.max_score.toFixed(2)}</span>
+                    {hovered === null ? t.deprivation.most_deprived : t.deprivation.tenth(shown.decile)}
+                    <span className="text-ink-3">{t.deprivation.score_range(f.decimal(shown.min_score, 2), f.decimal(shown.max_score, 2))}</span>
                 </span>
                 <span className="font-mono text-xs whitespace-nowrap">
                     <strong className="text-sm">{format_rate(shown.rate)}</strong>
-                    <span className="text-ink-3"> per 1,000</span>
+                    <span className="text-ink-3">{t.deprivation.per_1000}</span>
                 </span>
             </figcaption>
 
             <ol
                 className="m-0 flex h-28 list-none items-end gap-0.5 border-b border-ink p-0"
-                aria-label="Crimes per 1,000 residents by deprivation decile"
+                aria-label={t.deprivation.chart_label}
                 onMouseLeave={() => set_hovered(null)}
             >
                 {deciles.map(({ decile, rate }, i) => (
@@ -121,7 +110,7 @@ function DecileChart({ deciles }: { deciles: DeprivationDecile[] }) {
                         className="flex h-full flex-1 cursor-default items-end"
                         onMouseEnter={() => set_hovered(i)}
                     >
-                        <span className="sr-only">Tenth {decile} of 10: {format_rate(rate)} crimes per 1,000 residents</span>
+                        <span className="sr-only">{t.deprivation.bar_label(decile, format_rate(rate))}</span>
                         <span
                             className={cx('block w-full bg-crime transition-opacity', hovered !== null && hovered !== i && 'opacity-40')}
                             style={{ height: `${rate / highest * 100}%` }}
@@ -131,14 +120,11 @@ function DecileChart({ deciles }: { deciles: DeprivationDecile[] }) {
             </ol>
 
             <div className="mt-1 flex justify-between font-mono text-[11px] text-ink-3">
-                <span>← least deprived</span>
-                <span>most deprived →</span>
+                <span>{t.deprivation.least}</span>
+                <span>{t.deprivation.most}</span>
             </div>
 
-            <p className="mt-2 mb-0 text-xs">
-                The most deprived tenth records <strong>{ratio.toFixed(1)}×</strong> the crime per resident of the least
-                deprived tenth.
-            </p>
+            <p className="mt-2 mb-0 text-xs">{t.deprivation.ratio(f.decimal(ratio, 1))}</p>
         </figure>
     );
 }

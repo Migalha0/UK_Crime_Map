@@ -1,4 +1,5 @@
 import { useTheme } from '../../hooks/useTheme';
+import { useI18n } from '../../i18n/useI18n';
 import { cx } from '../../lib/cx';
 import { BRAND_BUTTON, FOCUS_RING } from '../../lib/styles';
 
@@ -7,14 +8,16 @@ import { BRAND_BUTTON, FOCUS_RING } from '../../lib/styles';
  */
 export default function ThemeToggle({ className }: { className?: string }) {
     const [theme, toggle] = useTheme();
+    const { t } = useI18n();
     const next = theme === 'dark' ? 'light' : 'dark';
+    const label = next === 'dark' ? t.links.to_dark : t.links.to_light;
 
     return (
         <button
             type="button"
             className={cx(BRAND_BUTTON, 'flex size-8 shrink-0 items-center justify-center', FOCUS_RING, className)}
-            aria-label={`Switch to ${next} mode`}
-            title={`Switch to ${next} mode`}
+            aria-label={label}
+            title={label}
             onClick={toggle}
         >
             {next === 'dark' ? (

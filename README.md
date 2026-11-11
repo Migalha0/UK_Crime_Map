@@ -19,7 +19,7 @@ An interactive map of every street-level crime recorded by the police in England
 - **Always current:** a daily GitHub Action checks Police.uk and adds new months automatically.
 - **Coverage-aware:** areas whose police force didn't publish a month (e.g. Greater Manchester) are shown as "no data" instead of zero crime, and left out of the statistics.
 - **Fast:** WebGL map (MapLibre) with the boundaries tiled in a background worker, so panning and zooming stay smooth with 35k polygons.
-- Light and dark mode, phone layout, keyboard access.
+- English and Brazilian Portuguese (follows the browser's language, with a toggle), light and dark mode, phone layout, keyboard access.
 
 > The statistics describe **neighbourhoods, not people**. Crime is recorded where it happens, not where offenders live. See [docs/statistics.md](docs/statistics.md) for a plain-language guide to every number, its limits, and how to check it yourself.
 

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 
+import { useI18n } from '../../i18n/useI18n';
 import { cx } from '../../lib/cx';
 
 /** How far the phone bottom sheet is pulled up */
@@ -36,6 +37,7 @@ interface SidebarProps {
  * drag its handle, or tap / press it to step through them.
  */
 export default function Sidebar({ docked, snap, onSnapChange, available, children }: SidebarProps) {
+    const { t } = useI18n();
     const content_id = useId();
 
     // Height while the handle is being dragged; null when resting at a snap point
@@ -53,7 +55,7 @@ export default function Sidebar({ docked, snap, onSnapChange, available, childre
         return (
             <aside
                 id="controls"
-                aria-label="Map controls and details"
+                aria-label={t.sidebar.label}
                 className="flex w-[400px] shrink-0 flex-col overflow-y-auto border-r-2 border-ink bg-surface"
             >
                 {children}
@@ -96,7 +98,7 @@ export default function Sidebar({ docked, snap, onSnapChange, available, childre
     return (
         <aside
             id="controls"
-            aria-label="Map controls and details"
+            aria-label={t.sidebar.label}
             className={cx(
                 'absolute inset-x-0 bottom-0 z-1001 flex flex-col border-t-2 border-ink bg-surface',
                 'shadow-[0_-4px_0_0_var(--color-ink)]',
@@ -110,7 +112,7 @@ export default function Sidebar({ docked, snap, onSnapChange, available, childre
                     'flex h-7 shrink-0 cursor-grab touch-none items-center justify-center border-0 bg-transparent',
                     'focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink'
                 )}
-                aria-label={snap === 'full' ? 'Collapse panel' : 'Expand panel'}
+                aria-label={snap === 'full' ? t.sidebar.collapse : t.sidebar.expand}
                 aria-expanded={snap !== 'peek'}
                 aria-controls={content_id}
                 onPointerDown={on_pointer_down}

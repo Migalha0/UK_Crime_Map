@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 
+import { useI18n } from '../../i18n/useI18n';
 import { cx } from '../../lib/cx';
 import type { LsoaArea } from '../../types';
 
@@ -8,6 +9,8 @@ const MAX_RESULTS = 8;
 interface AreaSearchProps {
     areas: LsoaArea[];
     onSelect: (lsoa: string) => void;
+    /** Called when the field gets focus, e.g. so the phone sheet can make room for the results */
+    onFocus?: () => void;
 }
 
 /**
@@ -15,7 +18,8 @@ interface AreaSearchProps {
  * An ARIA 1.2 combobox: type, move through results with the arrow keys, Enter to choose,
  * Escape to close. It is also the way to pick an area without using the map at all.
  */
-export default function AreaSearch({ areas, onSelect }: AreaSearchProps) {
+export default function AreaSearch({ areas, onSelect, onFocus }: AreaSearchProps) {
+    const { t, f } = useI18n();
     const [query, set_query] = useState('');
     const [open, set_open] = useState(false);
     const [active, set_active] = useState(0);
@@ -74,9 +78,10 @@ export default function AreaSearch({ areas, onSelect }: AreaSearchProps) {
     };
 
     return (
-        <div className="relative">
+        // z-20: the results list must cover what follows, including the sticky tabs (z-10) below
+        <div className="relative z-20">
             <label htmlFor={`${list_id}-input`} className="mb-1 block text-[11px] font-bold tracking-[0.04em] uppercase">
-                Find a neighbourhood
+                {t.search.label}
             </label>
 
             <input
@@ -91,7 +96,7 @@ export default function AreaSearch({ areas, onSelect }: AreaSearchProps) {
                 aria-describedby={`${list_id}-hint`}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="Town, council or LSOA code"
+                placeholder={t.search.placeholder}
                 // 16px text: smaller makes iOS zoom the page when the field is focused
                 className={cx(
                     'block h-11 w-full border-2 border-ink bg-surface px-3 font-sans text-base text-ink',
@@ -103,23 +108,26 @@ export default function AreaSearch({ areas, onSelect }: AreaSearchProps) {
                     set_open(true);
                     set_active(0);
                 }}
-                onFocus={() => set_open(true)}
+                onFocus={() => {
+                    set_open(true);
+                    onFocus?.();
+                }}
                 onBlur={() => set_open(false)}
                 onKeyDown={on_key_down}
             />
             <p id={`${list_id}-hint`} className="sr-only">
-                Type at least two letters, then use the arrow keys and Enter to choose.
+                {t.search.hint}
             </p>
 
             {/* Result count for screen readers as the list changes */}
             <p className="sr-only" aria-live="polite">
-                {open && query.trim().length >= 2 ? `${total} neighbourhood${total === 1 ? '' : 's'} found` : ''}
+                {open && query.trim().length >= 2 ? t.search.found(total, f.number(total)) : ''}
             </p>
 
             <ul
                 id={list_id}
                 role="listbox"
-                aria-label="Neighbourhoods"
+                aria-label={t.search.results}
                 hidden={!expanded}
                 className="absolute inset-x-0 top-full z-10 m-0 mt-1 max-h-80 list-none overflow-y-auto border-2 border-ink bg-surface p-0 shadow-button"
             >
@@ -131,7 +139,8 @@ export default function AreaSearch({ areas, onSelect }: AreaSearchProps) {
                         aria-selected={i === active}
                         className={cx(
                             'flex cursor-pointer items-baseline justify-between gap-2 px-3 py-2.5 text-sm',
-                            i === active ? 'bg-brand text-brand-ink' : 'text-ink'
+                            // a dark inner edge keeps the yellow off the white options around it and the list's border
+                            i === active ? 'bg-brand text-brand-ink inset-ring-2 inset-ring-brand-edge' : 'text-ink'
                         )}
                         // mousedown, not click: runs before the input's blur closes the list
                         onMouseDown={e => {
@@ -146,7 +155,7 @@ export default function AreaSearch({ areas, onSelect }: AreaSearchProps) {
                 ))}
                 {total > results.length && (
                     <li role="presentation" className="border-t border-line px-3 py-1.5 text-xs text-ink-2">
-                        {total - results.length} more: keep typing to narrow down
+                        {t.search.more(f.number(total - results.length))}
                     </li>
                 )}
             </ul>

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import AreaDetails from './AreaDetails';
-import { format_month } from '../../data/months';
+import { useI18n } from '../../i18n/useI18n';
 import { cx } from '../../lib/cx';
 import { CARD_SUBTITLE, CARD_TITLE, FOCUS_RING } from '../../lib/styles';
 import type { DeprivationData } from '../../data/deprivation';
@@ -21,6 +21,7 @@ interface AreaViewProps {
  * The selected area's details in the sidebar, with a way back to the national overview.
  */
 export default function AreaView({ feature, demography, deprivation, summary, onClose, focusOnOpen }: AreaViewProps) {
+    const { t, f } = useI18n();
     const heading = useRef<HTMLHeadingElement>(null);
 
     useEffect(() => {
@@ -36,10 +37,10 @@ export default function AreaView({ feature, demography, deprivation, summary, on
                     'underline-offset-4 hover:underline',
                     FOCUS_RING
                 )}
-                title="Back to England & Wales (Esc)"
+                title={t.area.back_title}
                 onClick={onClose}
             >
-                <span aria-hidden>←</span> England &amp; Wales
+                <span aria-hidden>←</span> {t.area.back}
             </button>
 
             {/* yellow title bar, as on the portfolio's project cards */}
@@ -47,12 +48,12 @@ export default function AreaView({ feature, demography, deprivation, summary, on
                 id="area-heading"
                 ref={heading}
                 tabIndex={-1}
-                className={cx(CARD_TITLE, 'border-2 border-ink bg-brand px-2 py-1 text-brand-ink outline-none')}
+                className={cx(CARD_TITLE, 'border-2 border-brand-edge bg-brand px-2 py-1 text-brand-ink outline-none')}
             >
                 {feature.lsoaNM}
             </h2>
             <p className={cx(CARD_SUBTITLE, 'mb-3')}>
-                LSOA {feature.lsoa} · {format_month(summary.month, 'long')}
+                LSOA {feature.lsoa} · {f.month(summary.month, 'long')}
             </p>
 
             <AreaDetails

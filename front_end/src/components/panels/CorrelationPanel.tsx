@@ -1,9 +1,8 @@
 import CollapsiblePanel from './CollapsiblePanel';
 import { CardNote } from '../Card/Card';
 import { DivergingAxis, DivergingBar, domain_for } from '../charts/DivergingTrack';
-import { GROUP_LABELS } from '../../data/demography_groups';
+import { useI18n } from '../../i18n/useI18n';
 import { cx } from '../../lib/cx';
-import { format_rho } from '../../lib/format';
 import type { CorrelationResult, GroupCorrelation } from '../../types';
 
 // label | diverging bar | value
@@ -21,13 +20,14 @@ interface CorrelationPanelProps {
  * residents and the crimes recorded there per 1,000 residents, for the selected month.
  */
 export default function CorrelationPanel({ month, result, open, onToggle }: CorrelationPanelProps) {
+    const { t, f } = useI18n();
     const groups = [...result.groups].sort((a, b) => (b.rho || 0) - (a.rho || 0));
     const domain = domain_for(groups.map(({ rho }) => rho));
 
     return (
         <CollapsiblePanel
-            title="Crime and neighbourhood ethnic makeup"
-            subtitle={`${month} · Spearman ρ across ${result.areas.toLocaleString('en-GB')} neighbourhoods`}
+            title={t.correlation.title}
+            subtitle={`${month} · ${t.panels.rho_across(f.number(result.areas))}`}
             open={open}
             onToggle={onToggle}
         >
@@ -39,30 +39,25 @@ export default function CorrelationPanel({ month, result, open, onToggle }: Corr
                 <DivergingAxis domain={domain} className="col-start-2" />
             </div>
 
-            <CardNote>
-                Each bar shows whether neighbourhoods where a group makes up more of the residents tend to record
-                more (red) or less (blue) crime per 1,000 residents. This describes neighbourhoods, not individuals: it says nothing about who
-                committed the crimes. Crime is recorded where it happens, and deprivation, population density and
-                city-centre footfall drive much of it.
-            </CardNote>
+            <CardNote>{t.correlation.note} {t.panels.not_individuals}</CardNote>
         </CollapsiblePanel>
     );
 }
 
 function CorrelationRow({ group, rho, domain }: GroupCorrelation & { domain: number }) {
-    const label = GROUP_LABELS[group];
-    const tendency = rho >= 0 ? 'more' : 'less';
+    const { t, f } = useI18n();
+    const label = t.groups[group];
 
     return (
         <li
             className={cx(row_grid, 'cursor-default py-[3px] hover:bg-track')}
-            title={`Neighbourhoods where more of the residents are ${label} tend to record ${tendency} crime per resident (ρ = ${format_rho(rho)})`}
+            title={t.correlation.row_title(label, rho >= 0, f.rho(rho))}
         >
             <span className="truncate">{label}</span>
 
             <DivergingBar value={rho} domain={domain} />
 
-            <span className="text-right font-mono text-xs text-ink-2 tabular-nums">{format_rho(rho)}</span>
+            <span className="text-right font-mono text-xs text-ink-2 tabular-nums">{f.rho(rho)}</span>
         </li>
     );
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { useI18n } from '../../i18n/useI18n';
 import { cx } from '../../lib/cx';
 
 /**
@@ -46,11 +47,13 @@ export function DivergingBar({ value, domain }: { value: number; domain: number 
 
 /** Axis labels under a column of tracks: −domain, 0, +domain */
 export function DivergingAxis({ domain, className }: { domain: number; className?: string }) {
+    const { f } = useI18n();
+
     return (
         <span aria-hidden className={cx('flex justify-between font-mono text-[11px] text-ink-3', className)}>
-            <span>−{domain.toFixed(1)}</span>
+            <span>−{f.decimal(domain, 1)}</span>
             <span>0</span>
-            <span>+{domain.toFixed(1)}</span>
+            <span>+{f.decimal(domain, 1)}</span>
         </span>
     );
 }

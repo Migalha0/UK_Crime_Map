@@ -1,6 +1,7 @@
 import { useId } from 'react';
 
-import { MONTHS, MONTHS_BY_YEAR, format_month } from '../../data/months';
+import { MONTHS, MONTHS_BY_YEAR } from '../../data/months';
+import { useI18n } from '../../i18n/useI18n';
 import { cx } from '../../lib/cx';
 import { BRAND_BUTTON, FOCUS_RING } from '../../lib/styles';
 
@@ -27,29 +28,30 @@ interface MonthControlProps {
  * over every month (arrow keys step a month, Home/End jump to the ends).
  */
 export default function MonthControl({ selected, onSelect }: MonthControlProps) {
+    const { t, f } = useI18n();
     const index = MONTHS.indexOf(selected);
     const slider_id = useId();
 
     return (
-        <section aria-label="Month">
+        <section aria-label={t.month.label}>
             <div className="flex items-center gap-2">
                 <button
                     type="button"
                     className={step_button}
-                    aria-label="Previous month"
+                    aria-label={t.month.previous}
                     disabled={index <= 0}
                     onClick={() => onSelect(MONTHS[index - 1])}
                 >‹</button>
 
                 <label htmlFor={slider_id} className="min-w-0 flex-1 text-center">
-                    <span className="block text-[11px] font-bold tracking-[0.06em] text-ink-2 uppercase">Showing</span>
-                    <strong className="block text-base font-bold whitespace-nowrap">{format_month(selected, 'long')}</strong>
+                    <span className="block text-[11px] font-bold tracking-[0.06em] text-ink-2 uppercase">{t.month.showing}</span>
+                    <strong className="block text-base font-bold whitespace-nowrap">{f.month(selected, 'long')}</strong>
                 </label>
 
                 <button
                     type="button"
                     className={step_button}
-                    aria-label="Next month"
+                    aria-label={t.month.next}
                     disabled={index >= MONTHS.length - 1}
                     onClick={() => onSelect(MONTHS[index + 1])}
                 >›</button>
@@ -63,7 +65,7 @@ export default function MonthControl({ selected, onSelect }: MonthControlProps) 
                 max={MONTHS.length - 1}
                 step={1}
                 value={index}
-                aria-valuetext={format_month(selected, 'long')}
+                aria-valuetext={f.month(selected, 'long')}
                 onChange={e => onSelect(MONTHS[Number(e.target.value)])}
             />
 

@@ -8,6 +8,7 @@ import { DATA_BOUNDS, PAN_BOUNDS, centre_in_clear_space, zoom_to_fit, type Clear
 import { EMPTY_FILL, HIGHLIGHT_CASING_PAINT, HIGHLIGHT_PAINT, SEAM_PAINT } from '../../lib/map_style';
 import type { MapOverlay } from '../../lib/map_overlays';
 import { REDUCED_MOTION_QUERY } from '../../hooks/useMediaQuery';
+import { useI18n } from '../../i18n/useI18n';
 import type { LsoaArea } from '../../types';
 
 setWorkerUrl(worker_url);
@@ -72,11 +73,6 @@ interface CrimeMapProps {
     initialClearSpace: ClearSpace;
 }
 
-const MAP_DESCRIPTION =
-    'Map of England and Wales, each neighbourhood coloured by the selected layer. ' +
-    'Arrow keys pan and plus and minus zoom. To select a neighbourhood with the keyboard, ' +
-    'use "Find a neighbourhood" in the panel.';
-
 /**
  * WebGL map (MapLibre) of England & Wales with every LSOA coloured by the chosen overlay.
  * Hover to outline an area and see its name, click to select and zoom to it,
@@ -86,9 +82,10 @@ const MAP_DESCRIPTION =
  * background worker, so moving the map never waits on the main thread (see map_style.ts).
  */
 export default function CrimeMap({ areas, overlay, selectedLsoa, onSelect, onBoundariesLoaded, clearSpace, initialClearSpace }: CrimeMapProps) {
+    const { t } = useI18n();
     const container = useRef<HTMLDivElement>(null);
     const [map, set_map] = useState<MapLibreMap | null>(null);
-    const [error, set_error] = useState<string | null>(null);
+    const [no_webgl, set_no_webgl] = useState(false);
 
     const area_by_lsoa = useMemo(() => new Map(areas?.map(area => [area.lsoa, area])), [areas]);
 
@@ -117,12 +114,9 @@ export default function CrimeMap({ areas, overlay, selectedLsoa, onSelect, onBou
                 attributionControl: { compact: true },
             });
         } catch {
-            set_error('This map needs WebGL 2, which this browser or device has turned off.');
+            set_no_webgl(true);
             return;
         }
-
-        // The canvas is the focusable, keyboard-driven part of the map: describe it for screen readers
-        created.getCanvas().setAttribute('aria-label', MAP_DESCRIPTION);
 
         created.touchZoomRotate.disableRotation();
         created.keyboard.disableRotation();
@@ -237,6 +231,24 @@ export default function CrimeMap({ areas, overlay, selectedLsoa, onSelect, onBou
         };
     }, [map]);
 
+    // The canvas is the focusable, keyboard-driven part of the map: describe it for screen readers,
+    // and name MapLibre's own buttons, in the interface language
+    useEffect(() => {
+        if (!map) return;
+        const root = map.getContainer();
+        map.getCanvas().setAttribute('aria-label', t.map.description);
+        const names: [string, string][] = [
+            ['.maplibregl-ctrl-zoom-in', t.map.zoom_in],
+            ['.maplibregl-ctrl-zoom-out', t.map.zoom_out],
+            ['.maplibregl-ctrl-attrib-button', t.map.attribution],
+        ];
+        for (const [selector, name] of names) {
+            const button = root.querySelector(selector);
+            button?.setAttribute('title', name);
+            button?.setAttribute('aria-label', name);
+        }
+    }, [map, t]);
+
     // Colour every area for the overlay with one new paint expression; the worker re-colours the tiles
     useEffect(() => {
         if (map && overlay) {
@@ -287,7 +299,7 @@ export default function CrimeMap({ areas, overlay, selectedLsoa, onSelect, onBou
             ref={container}
             className="h-full bg-map"
         >
-            {error && <p className="m-0 p-6 text-center text-sm text-white">{error}</p>}
+            {no_webgl && <p className="m-0 p-6 text-center text-sm text-white">{t.map.no_webgl}</p>}
         </div>
     );
 }

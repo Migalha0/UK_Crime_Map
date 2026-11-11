@@ -3,9 +3,8 @@ import { useState } from 'react';
 import CollapsiblePanel from './CollapsiblePanel';
 import MeasureToggle, { type Measure } from './MeasureToggle';
 import { CardNote } from '../Card/Card';
-import { GROUP_LABELS } from '../../data/demography_groups';
-import { format_month } from '../../data/months';
-import { format_rho } from '../../lib/format';
+import { crime_type_name } from '../../i18n/strings';
+import { useI18n } from '../../i18n/useI18n';
 import type { CrimeGroupCorrelation, GroupCorrelation } from '../../types';
 
 // A runner-up this close to the top group is treated as a tie
@@ -13,13 +12,6 @@ const tie_margin = 0.02;
 
 // Below this the "top" group is barely associated at all
 const weak_rho = 0.1;
-
-const explanations: Record<Measure, string> = {
-    mix: `How much of a neighbourhood's recorded crime is this type. Removes the effect
-            of cities simply having more crime of every kind.`,
-    rate: `Crimes of this type per 1,000 residents. Mostly reflects city centres
-            having more crime of every kind, so groups that live mostly in cities lead most rows.`,
-};
 
 interface CrimeTypeRanking {
     crime_type: string;
@@ -50,6 +42,7 @@ interface CrimeGroupPanelProps {
  * with it across every neighbourhood and every month (precomputed by data_processing).
  */
 export default function CrimeGroupPanel({ result, open, onToggle }: CrimeGroupPanelProps) {
+    const { t, f } = useI18n();
     const [measure, set_measure] = useState<Measure>('mix');
 
     const rows = rank_groups(result, measure).sort((a, b) => b.ranking[0].rho - a.ranking[0].rho);
@@ -58,46 +51,43 @@ export default function CrimeGroupPanel({ result, open, onToggle }: CrimeGroupPa
 
     return (
         <CollapsiblePanel
-            title="Crime types and neighbourhood ethnic makeup"
+            title={t.crime_group.title}
             subtitle={
-                `${format_month(result.first_month, 'short_year')} – ${format_month(result.last_month, 'short_year')} · ` +
-                `Spearman ρ across ${result.areas.toLocaleString('en-GB')} neighbourhoods`
+                `${f.month(result.first_month, 'short_year')} – ${f.month(result.last_month, 'short_year')} · ` +
+                t.panels.rho_across(f.number(result.areas))
             }
             open={open}
             onToggle={onToggle}
         >
             <MeasureToggle measure={measure} onChange={set_measure} />
-            <CardNote className="mb-2.5">{explanations[measure]}</CardNote>
+            <CardNote className="mb-2.5">{t.crime_group[measure]}</CardNote>
 
             <ol className="m-0 list-none p-0">
                 {rows.map(row => <AssociationRow key={row.crime_type} {...row} domain={domain} />)}
             </ol>
 
-            <CardNote>
-                Each row names the group that makes up more of the residents in neighbourhoods where that crime type
-                is more common, followed by the next two. This describes neighbourhoods, not individuals: it says nothing about who
-                committed the crimes. Crime is recorded where it happens, and deprivation, population density and
-                city-centre footfall drive much of it.
-            </CardNote>
+            <CardNote>{t.crime_group.note} {t.panels.not_individuals}</CardNote>
         </CollapsiblePanel>
     );
 }
 
 function Tag({ children }: { children: string }) {
-    return <span className="ml-1.5 border-2 border-ink bg-brand px-[5px] text-[11px] font-bold text-brand-ink uppercase">{children}</span>;
+    return <span className="ml-1.5 border-2 border-brand-edge bg-brand px-[5px] text-[11px] font-bold text-brand-ink uppercase">{children}</span>;
 }
 
 function AssociationRow({ crime_type, ranking, domain }: CrimeTypeRanking & { domain: number }) {
+    const { t, f } = useI18n();
     const [top, second, third] = ranking;
+    const name = crime_type_name(t, crime_type);
     const width = Math.max(0, top.rho) / domain * 100;
 
-    const full_ranking = ranking.map(({ group, rho }) => `${GROUP_LABELS[group]} ${format_rho(rho)}`).join('\n');
+    const full_ranking = ranking.map(({ group, rho }) => `${t.groups[group]} ${f.rho(rho)}`).join('\n');
 
     return (
-        <li className="cursor-default border-t border-line py-1.5" title={`${crime_type}\n\n${full_ranking}`}>
+        <li className="cursor-default border-t border-line py-1.5" title={`${name}\n\n${full_ranking}`}>
             <div className="flex justify-between gap-2">
-                <span className="font-medium">{crime_type}</span>
-                <span className="font-mono text-xs text-ink-2 tabular-nums">{format_rho(top.rho)}</span>
+                <span className="font-medium">{name}</span>
+                <span className="font-mono text-xs text-ink-2 tabular-nums">{f.rho(top.rho)}</span>
             </div>
 
             <span className="my-1 block h-2 bg-track">
@@ -105,12 +95,12 @@ function AssociationRow({ crime_type, ranking, domain }: CrimeTypeRanking & { do
             </span>
 
             <p className="m-0 text-xs">
-                <strong>{GROUP_LABELS[top.group]}</strong>
-                {top.rho - second.rho < tie_margin && <Tag>≈ tie</Tag>}
-                {top.rho < weak_rho && <Tag>weak</Tag>}
+                <strong>{t.groups[top.group]}</strong>
+                {top.rho - second.rho < tie_margin && <Tag>{t.crime_group.tie}</Tag>}
+                {top.rho < weak_rho && <Tag>{t.crime_group.weak}</Tag>}
                 <span className="text-ink-3">
-                    {' '}· {GROUP_LABELS[second.group]} {format_rho(second.rho)}
-                    {' '}· {GROUP_LABELS[third.group]} {format_rho(third.rho)}
+                    {' '}· {t.groups[second.group]} {f.rho(second.rho)}
+                    {' '}· {t.groups[third.group]} {f.rho(third.rho)}
                 </span>
             </p>
         </li>

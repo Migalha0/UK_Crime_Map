@@ -1,9 +1,8 @@
 import CollapsiblePanel from './CollapsiblePanel';
 import { CardNote } from '../Card/Card';
 import { DivergingAxis, DivergingTrack, domain_for, position_on_track } from '../charts/DivergingTrack';
-import { GROUP_LABELS } from '../../data/demography_groups';
+import { useI18n } from '../../i18n/useI18n';
 import { cx } from '../../lib/cx';
-import { format_rho } from '../../lib/format';
 import type { CorrelationResult, GroupMonthCorrelation } from '../../types';
 
 // label | dumbbell | adjusted value
@@ -24,6 +23,7 @@ interface AdjustedPanelProps {
  * per 1,000 residents before and after taking deprivation out (partial Spearman correlation).
  */
 export default function AdjustedPanel({ month, result, open, onToggle }: AdjustedPanelProps) {
+    const { t, f } = useI18n();
     const groups = [...result.groups].sort((a, b) => (b.adjusted_rho || 0) - (a.adjusted_rho || 0));
     const domain = domain_for(groups.flatMap(({ rho, adjusted_rho }) => [rho, adjusted_rho]));
 
@@ -31,22 +31,21 @@ export default function AdjustedPanel({ month, result, open, onToggle }: Adjuste
 
     return (
         <CollapsiblePanel
-            title="Ethnic makeup, accounting for deprivation"
-            subtitle={`${month} · partial Spearman ρ across ${result.areas.toLocaleString('en-GB')} neighbourhoods`}
+            title={t.adjusted.title}
+            subtitle={t.adjusted.subtitle(month, f.number(result.areas))}
             open={open}
             onToggle={onToggle}
         >
             <p className="mt-0 mb-2.5 text-xs text-ink-2">
-                Some groups live in more deprived areas more often, and deprivation goes with more recorded crime
-                (ρ {format_rho(result.deprivation.rho)}). This takes that shared part out of each group's correlation.
+                {t.adjusted.intro(f.rho(result.deprivation.rho))}
             </p>
 
             <div className="mb-2 flex gap-4 text-[11px] text-ink-2" aria-hidden>
                 <span className="flex items-center gap-1.5">
-                    <span className="size-2.5 border-2 border-ink bg-surface" /> Before
+                    <span className="size-2.5 border-2 border-ink bg-surface" /> {t.adjusted.before}
                 </span>
                 <span className="flex items-center gap-1.5">
-                    <span className="size-2.5 border-2 border-ink bg-ink" /> After accounting for deprivation
+                    <span className="size-2.5 border-2 border-ink bg-ink" /> {t.adjusted.after}
                 </span>
             </div>
 
@@ -57,37 +56,26 @@ export default function AdjustedPanel({ month, result, open, onToggle }: Adjuste
                 <DivergingAxis domain={domain} className="col-start-2" />
             </div>
 
-            <p className="mt-2.5 mb-0 text-xs">
-                For <strong>{shrunk} of {groups.length}</strong> groups the link with crime gets weaker once deprivation
-                is accounted for.
-            </p>
+            <p className="mt-2.5 mb-0 text-xs">{t.adjusted.summary(shrunk, groups.length)}</p>
 
-            <CardNote>
-                What's left is still about neighbourhoods, not people, and still includes everything else that differs
-                between them (city centres, footfall, policing). Only deprivation, as measured by the census, is
-                taken out, and only its steady, rising-together part.
-            </CardNote>
+            <CardNote>{t.adjusted.note}</CardNote>
         </CollapsiblePanel>
     );
 }
 
 function DumbbellRow({ group, rho, adjusted_rho, rho_with_deprivation, domain }: GroupMonthCorrelation & { domain: number }) {
+    const { t, f } = useI18n();
     const before = position_on_track(rho, domain);
     const after = position_on_track(adjusted_rho, domain);
 
     return (
         <li
             className={cx(row_grid, 'cursor-default py-[3px] hover:bg-track')}
-            title={
-                `${GROUP_LABELS[group]}\n` +
-                `Before: ρ = ${format_rho(rho)}\n` +
-                `After accounting for deprivation: ρ = ${format_rho(adjusted_rho)}\n` +
-                `This group's share vs. deprivation: ρ = ${format_rho(rho_with_deprivation)}`
-            }
+            title={t.adjusted.row_title(t.groups[group], f.rho(rho), f.rho(adjusted_rho), f.rho(rho_with_deprivation))}
         >
             <span className="truncate">
-                {GROUP_LABELS[group]}
-                <span className="sr-only">: before {format_rho(rho)}, after accounting for deprivation</span>
+                {t.groups[group]}
+                <span className="sr-only">{t.adjusted.row_label(f.rho(rho))}</span>
             </span>
 
             <DivergingTrack>
@@ -99,7 +87,7 @@ function DumbbellRow({ group, rho, adjusted_rho, rho_with_deprivation, domain }:
                 <span className={cx(marker, 'bg-ink')} style={{ left: `${after}%` }} />
             </DivergingTrack>
 
-            <span className="text-right font-mono text-xs text-ink-2 tabular-nums">{format_rho(adjusted_rho)}</span>
+            <span className="text-right font-mono text-xs text-ink-2 tabular-nums">{f.rho(adjusted_rho)}</span>
         </li>
     );
 }

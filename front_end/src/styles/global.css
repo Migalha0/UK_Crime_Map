@@ -3,6 +3,9 @@
 /* MapLibre's stylesheet in a layer below utilities, so inline Tailwind classes always win over it */
 @import "maplibre-gl/dist/maplibre-gl.css" layer(components);
 
+/* dark: utilities follow the .dark class on <html> (the theme toggle), not only the system setting */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * Design tokens, matching gmagellan.dev: brand yellow on near-black ink,
  * off-white page with a dotted pattern, Poppins, 2px borders and hard offset shadows.
@@ -15,9 +18,16 @@
   --font-sans: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
+  /*
+   * Yellow never sits on, under or next to white or light grey, in either theme:
+   * text on it is brand-ink, its borders are brand-edge, its hard shadows brand-shadow.
+   * In dark mode, where borders and text are light, yellow fills inside a light
+   * border also get a dark inner edge (dark:inset-ring-brand-edge).
+   */
   --color-brand: #ffff00;
-  /* Text on brand yellow: dark in both themes */
   --color-brand-ink: #141518;
+  --color-brand-edge: #141518;
+  --color-brand-shadow: #1f2126;
   --color-page: #f5f5f2;
   --color-surface: #ffffff;
   --color-map: #141518;
@@ -27,7 +37,8 @@
   --color-ink-3: #66696f;
   --color-line: #e4e4e7;
   --color-track: #efefe9;
-  --color-highlight: #ffffd1;
+  /* Hover and callout tint: neutral, not pale yellow, so no yellow sits on the white surface */
+  --color-highlight: #ebebe3;
   --color-dots: #1f212626;
   --color-crime: #e34948;
   --color-people: #4b4e56;
@@ -38,6 +49,11 @@
   --shadow-panel: 6px 6px 0 0 var(--color-ink);
   --shadow-button: 3px 3px 0 0 var(--color-ink);
   --shadow-button-pressed: 2px 2px 0 0 var(--color-ink);
+
+  /* The same shadows under yellow elements */
+  --shadow-brand: 3px 3px 0 0 var(--color-brand-shadow);
+  --shadow-brand-pressed: 2px 2px 0 0 var(--color-brand-shadow);
+  --shadow-brand-panel: 6px 6px 0 0 var(--color-brand-shadow);
 }
 
 /* The portfolio's dark theme: near-black page, dark grey surfaces, light text, borders and shadows */
@@ -53,6 +69,8 @@
   --color-highlight: #3d3d14;
   --color-dots: #ffffff26;
   --color-people: #b4b6bd;
+  /* Dark olive: a hard shadow that reads on the dark page without being light */
+  --color-brand-shadow: #6b6b14;
 }
 
 @layer base {
@@ -90,10 +108,10 @@
     @apply h-1 border-2 border-ink bg-track;
   }
   .month-slider::-webkit-slider-thumb {
-    @apply -mt-2.5 size-6 appearance-none border-2 border-ink bg-brand shadow-button;
+    @apply -mt-2.5 size-6 appearance-none border-2 border-brand-edge bg-brand shadow-brand;
   }
   .month-slider::-moz-range-thumb {
-    @apply size-5 rounded-none border-2 border-ink bg-brand shadow-button;
+    @apply size-5 rounded-none border-2 border-brand-edge bg-brand shadow-brand;
   }
   .month-slider:focus-visible {
     @apply outline-2 outline-offset-2 outline-ink;
@@ -103,8 +121,8 @@
 
   /* Hover label created by CrimeMap; moved with transform, so it never takes pointer events */
   .area-tooltip {
-    @apply pointer-events-none absolute top-0 left-0 z-1000 border-2 border-ink bg-brand px-2 py-1;
-    @apply font-sans text-xs font-semibold whitespace-nowrap text-brand-ink shadow-button;
+    @apply pointer-events-none absolute top-0 left-0 z-1000 border-2 border-brand-edge bg-brand px-2 py-1;
+    @apply font-sans text-xs font-semibold whitespace-nowrap text-brand-ink shadow-brand;
     will-change: transform;
   }
 
@@ -127,6 +145,10 @@
   }
   .maplibregl-ctrl-group button {
     @apply rounded-none! hover:bg-brand!;
+  }
+  /* A dark inner edge keeps the yellow hover off the white neighbouring button and, in dark mode, the light border */
+  .maplibregl-ctrl-group button:hover {
+    box-shadow: inset 0 0 0 2px var(--color-brand-edge);
   }
   .maplibregl-ctrl-group button + button {
     @apply border-line!;

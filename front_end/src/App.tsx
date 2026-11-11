@@ -16,7 +16,8 @@ import { useMonthData } from './hooks/useMonthData';
 import { DESKTOP_QUERY, useMediaQuery } from './hooks/useMediaQuery';
 import { useElementHeight } from './hooks/useElementHeight';
 import { get_country_crime } from './data/crime_stats';
-import { LATEST_MONTH, format_month } from './data/months';
+import { LATEST_MONTH } from './data/months';
+import { useI18n } from './i18n/useI18n';
 import { crime_overlay, deprivation_overlay, ethnicity_overlay, type OverlayId } from './lib/map_overlays';
 import type { ClearSpace } from './lib/map_bounds';
 import type { Group } from './data/demography_groups';
@@ -33,6 +34,9 @@ const MOBILE_LAYER_CARD_SPACE_WITH_GROUP = 160;
  * docked on its left on wide screens, or in a bottom sheet over it on phones and tablets.
  */
 export default function App() {
+    const i18n = useI18n();
+    const { lang, t, f } = i18n;
+
     const [selected_month, set_selected_month] = useState(LATEST_MONTH);
 
     // LSOA code of the area whose details are open; kept when the month changes
@@ -109,11 +113,12 @@ export default function App() {
         const lsoas = static_data.areas.map(area => area.lsoa);
 
         switch (overlay_id) {
-            case 'crime': return crime_summary && crime_overlay(lsoas, crime_summary);
-            case 'deprivation': return deprivation_overlay(lsoas, static_data.deprivation);
-            case 'ethnicity': return ethnicity_overlay(lsoas, static_data.demography, overlay_group);
+            case 'crime': return crime_summary && crime_overlay(lsoas, crime_summary, i18n);
+            case 'deprivation': return deprivation_overlay(lsoas, static_data.deprivation, i18n);
+            case 'ethnicity': return ethnicity_overlay(lsoas, static_data.demography, overlay_group, i18n);
         }
-    }, [static_data, overlay_id, overlay_group, crime_summary]);
+        // i18n's text and formatters only change with lang
+    }, [static_data, overlay_id, overlay_group, crime_summary, lang]);
 
     // Height of the bottom sheet at rest; the map keeps its controls and selections above it
     const sheet_px = is_desktop ? 0 : sheet_height(snap, map_height);
@@ -132,20 +137,27 @@ export default function App() {
         : { top: MOBILE_LAYER_CARD_SPACE, right: 8, bottom: sheet_height('peek', map_height) + 8, left: 8 };
 
     const loading_label = !static_data || !boundaries_loaded
-        ? 'Loading map data…'
+        ? t.app.loading_map
         : month_data.month !== selected_month
-            ? `Loading ${format_month(selected_month, 'long')}…`
+            ? t.app.loading_month(f.month(selected_month, 'long'))
             : null;
 
     // Short messages for screen readers when what's on screen changes without focus moving
     const announcement = selected_feature
-        ? `Selected ${selected_feature.lsoaNM}`
-        : summary ? `Showing ${format_month(summary.month, 'long')}` : '';
+        ? t.app.selected(selected_feature.lsoaNM)
+        : summary ? t.app.showing(f.month(summary.month, 'long')) : '';
 
     const sidebar_content = (
         <>
             <div className="flex flex-col gap-4 p-4 max-lg:pt-1">
-                {static_data && <AreaSearch areas={static_data.areas} onSelect={lsoa => select_area(lsoa, true)} />}
+                {static_data && (
+                    <AreaSearch
+                        areas={static_data.areas}
+                        onSelect={lsoa => select_area(lsoa, true)}
+                        // On phones, open the sheet fully so the results list has room below the field
+                        onFocus={() => { if (!is_desktop) set_snap('full'); }}
+                    />
+                )}
                 <MonthControl selected={selected_month} onSelect={set_selected_month} />
             </div>
 
@@ -153,8 +165,11 @@ export default function App() {
             <div className="sticky top-0 z-10 bg-surface">
                 <Tabs
                     idPrefix="sidebar"
-                    label="Details"
-                    tabs={[{ id: 'area', label: selected_feature ? 'Area' : 'Overview' }, { id: 'insights', label: 'Insights' }]}
+                    label={t.app.details}
+                    tabs={[
+                        { id: 'area', label: selected_feature ? t.app.tab_area : t.app.tab_overview },
+                        { id: 'insights', label: t.app.tab_insights },
+                    ]}
                     selected={tab}
                     onSelect={set_tab}
                 />
@@ -179,7 +194,7 @@ export default function App() {
                     ) : summary && static_data ? (
                         <Overview summary={summary} areas={static_data.areas} />
                     ) : (
-                        <p className="m-0 text-sm text-ink-2">Loading…</p>
+                        <p className="m-0 text-sm text-ink-2">{t.app.loading}</p>
                     )
                 ) : (
                     <AnalysisPanels
@@ -197,9 +212,9 @@ export default function App() {
             {/* First thing keyboard users reach: jump past the header straight to the controls */}
             <a
                 href="#controls"
-                className="sr-only z-2000 border-2 border-ink bg-brand px-3 py-2 font-bold text-brand-ink focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+                className="sr-only z-2000 border-2 border-brand-edge bg-brand px-3 py-2 font-bold text-brand-ink focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
             >
-                Skip to map controls
+                {t.app.skip}
             </a>
 
             <AppHeader />
@@ -214,7 +229,7 @@ export default function App() {
 
                 <main
                     ref={map_area}
-                    aria-label="Map"
+                    aria-label={t.app.map}
                     className="relative min-w-0 flex-1"
                     // MapLibre's corner controls and the status pill sit above the bottom sheet
                     style={{ '--map-bottom-inset': `${sheet_px}px` } as CSSProperties}

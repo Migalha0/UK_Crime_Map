@@ -1,11 +1,10 @@
 import Segmented from '../ui/Segmented';
-import { GROUPS, GROUP_LABELS, type Group } from '../../data/demography_groups';
+import { GROUPS, type Group } from '../../data/demography_groups';
+import { useI18n } from '../../i18n/useI18n';
 import { NO_DATA_COLOUR } from '../../lib/map_style';
-import { OVERLAY_LABELS, type MapOverlay, type OverlayId } from '../../lib/map_overlays';
+import { OVERLAY_IDS, type MapOverlay, type OverlayId } from '../../lib/map_overlays';
 import { cx } from '../../lib/cx';
 import { FOCUS_RING, PANEL } from '../../lib/styles';
-
-const OVERLAY_OPTIONS = (Object.keys(OVERLAY_LABELS) as OverlayId[]).map(id => ({ value: id, label: OVERLAY_LABELS[id] }));
 
 interface MapLayersProps {
     overlayId: OverlayId;
@@ -22,9 +21,12 @@ interface MapLayersProps {
  * along the top on phones, where the bottom sheet takes the bottom.
  */
 export default function MapLayers({ overlayId, onOverlayChange, group, onGroupChange, overlay }: MapLayersProps) {
+    const { t } = useI18n();
+    const overlay_options = OVERLAY_IDS.map(id => ({ value: id, label: t.layers.overlays[id] }));
+
     return (
         <section
-            aria-label="Map layer"
+            aria-label={t.layers.label}
             className={cx(
                 PANEL,
                 'absolute z-1000 p-2.5',
@@ -32,17 +34,17 @@ export default function MapLayers({ overlayId, onOverlayChange, group, onGroupCh
                 'max-lg:top-2 max-lg:right-2 max-lg:bottom-auto max-lg:left-2 max-lg:w-auto max-lg:p-2 max-lg:shadow-button'
             )}
         >
-            <Segmented label="Map shows" options={OVERLAY_OPTIONS} value={overlayId} onChange={onOverlayChange} />
+            <Segmented label={t.layers.shows} options={overlay_options} value={overlayId} onChange={onOverlayChange} />
 
             {overlayId === 'ethnicity' && (
                 <label className="mt-2 flex items-center gap-2 text-xs font-semibold">
-                    Group
+                    {t.layers.group}
                     <select
                         className={cx('h-9 min-w-0 flex-1 cursor-pointer border-2 border-ink bg-surface px-1.5 font-sans text-sm text-ink', FOCUS_RING)}
                         value={group}
                         onChange={e => onGroupChange(e.target.value as Group)}
                     >
-                        {GROUPS.map(id => <option key={id} value={id}>{GROUP_LABELS[id]}</option>)}
+                        {GROUPS.map(id => <option key={id} value={id}>{t.groups[id]}</option>)}
                     </select>
                 </label>
             )}
@@ -57,6 +59,8 @@ export default function MapLayers({ overlayId, onOverlayChange, group, onGroupCh
  * then the no-data colour set apart when the layer can have it.
  */
 function Legend({ title, classes, has_no_data }: MapOverlay['legend']) {
+    const { t, f } = useI18n();
+
     return (
         <figure className="m-0 mt-2">
             <figcaption className="mb-1 truncate text-[11px] font-bold text-ink uppercase">{title}</figcaption>
@@ -66,15 +70,15 @@ function Legend({ title, classes, has_no_data }: MapOverlay['legend']) {
                     {classes.map(({ label, colour }) => (
                         <li key={label} className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span className="block h-3 border border-ink/30" style={{ backgroundColor: colour }} aria-hidden />
-                            <span className="truncate text-center font-mono text-[11px] text-ink-2">{label}</span>
+                            <span className="truncate text-center font-mono text-[11px] text-ink-2">{f.decimal_text(label)}</span>
                         </li>
                     ))}
                 </ol>
 
                 {has_no_data && (
-                    <div className="flex w-12 shrink-0 flex-col gap-0.5">
+                    <div className="flex min-w-12 shrink-0 flex-col gap-0.5">
                         <span className="block h-3 border border-ink/30 opacity-70" style={{ backgroundColor: NO_DATA_COLOUR }} aria-hidden />
-                        <span className="text-center font-mono text-[11px] text-ink-2">No data</span>
+                        <span className="text-center font-mono text-[11px] whitespace-nowrap text-ink-2">{t.layers.no_data}</span>
                     </div>
                 )}
             </div>

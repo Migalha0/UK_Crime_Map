@@ -38,7 +38,8 @@ export default function Tabs<T extends string>({ idPrefix, label, tabs, selected
     };
 
     return (
-        <div role="tablist" aria-label={label} className="flex border-b-2 border-ink" onKeyDown={on_key_down}>
+        // Dark rules above, below and between the tabs, so the selected yellow tab never touches the white surface
+        <div role="tablist" aria-label={label} className="flex border-y-2 border-ink" onKeyDown={on_key_down}>
             {tabs.map((tab, i) => {
                 const is_selected = tab.id === selected;
                 return (
@@ -52,9 +53,12 @@ export default function Tabs<T extends string>({ idPrefix, label, tabs, selected
                         aria-controls={panel_id(idPrefix, tab.id)}
                         tabIndex={is_selected ? 0 : -1}
                         className={cx(
-                            'h-11 flex-1 cursor-pointer border-0 px-3 text-sm font-bold uppercase',
-                            'focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink',
-                            is_selected ? 'bg-brand text-brand-ink' : 'bg-transparent text-ink-2 hover:bg-highlight'
+                            'h-11 flex-1 cursor-pointer border-0 px-3 text-sm font-bold uppercase not-first:border-l-2 not-first:border-ink',
+                            'focus-visible:outline-2 focus-visible:-outline-offset-4',
+                            // On yellow: dark focus ring, and in dark mode a dark inner edge against the light border below
+                            is_selected
+                                ? 'bg-brand text-brand-ink focus-visible:outline-brand-ink dark:inset-ring-2 dark:inset-ring-brand-edge'
+                                : 'bg-transparent text-ink-2 hover:bg-highlight focus-visible:outline-ink'
                         )}
                         onClick={() => onSelect(tab.id)}
                     >
